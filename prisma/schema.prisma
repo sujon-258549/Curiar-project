@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  password         String
+  role             Role
+  status           String    @default("active")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  passwordChangeAt DateTime?
+  isBlock          Boolean   @default(false)
+  isDelete         Boolean   @default(false)
+
+  // One-to-one relation to UserInfo
+  UserInfo UserInfo? @relation("UserToUserInfo")
+
+  @@map("users")
+}
+
+model UserInfo {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  // Personal Information
+  name           String
+  fatherName     String
+  motherName     String
+  phone          String?
+  secondaryPhone String
+  role           Role
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relation to User
+  user User @relation("UserToUserInfo", fields: [userId], references: [id])
+
+  // Address Information
+  presentAddressId   String?
+  permanentAddressId String?
+
+  presentAddress   Address? @relation("PresentAddress", fields: [presentAddressId], references: [id])
+  permanentAddress Address? @relation("PermanentAddress", fields: [permanentAddressId], references: [id])
+
+  // Additional Info Fields
+  dob               DateTime? // date of birth
+  gender            String? // male/female/other
+  nationality       String?
+  nidNumber         String? // national ID
+  passportNumber    String?
+  profilePictureUrl String?
+
+  @@map("userInfo")
+}
+
+model Address {
+  id       String @id @default(uuid())
+  post     String?
+  village  String?
+  upazila  String?
+  district String?
+  division String?
+  country  String?
+
+  // Relations back to UserInfo
+  presentUsers   UserInfo[] @relation("PresentAddress")
+  permanentUsers UserInfo[] @relation("PermanentAddress")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  DELIVERYMAN
+  BRANS_MANAGER
+  MANAGER
+  ODITARIAN
+  USER
+  GUEST
+}
